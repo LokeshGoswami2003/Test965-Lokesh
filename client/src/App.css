@@ -1,7 +1,49 @@
 .app {
+  position: relative;
   max-width: 1100px;
   margin: 0 auto;
   padding: 2rem 1rem 3rem;
+}
+
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(18, 22, 32, 0.42);
+  display: grid;
+  place-items: center;
+  z-index: 999;
+}
+
+.loading-card {
+  width: min(440px, calc(100vw - 2rem));
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #d8deef;
+  padding: 1rem 1.2rem;
+  box-shadow: 0 16px 40px rgba(19, 24, 38, 0.18);
+  text-align: center;
+}
+
+.loading-card p {
+  margin: 0;
+  color: #3b4254;
+  font-size: 0.95rem;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  margin: 0 auto 0.75rem;
+  border-radius: 50%;
+  border: 3px solid #d7dcf0;
+  border-top-color: #5b59ea;
+  animation: spin 0.85s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .header {

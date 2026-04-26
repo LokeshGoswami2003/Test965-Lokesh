@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Release } from "../types/release";
 import {
   createRelease,
@@ -22,12 +22,39 @@ export function useReleases() {
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
   const [isSavingInfo, setIsSavingInfo] = useState(false);
+  const [isServerWaking, setIsServerWaking] = useState(false);
   const [error, setError] = useState("");
+  const pendingRequestCount = useRef(0);
+  const wakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const selectedRelease = useMemo(
     () => releases.find((release) => release.id === selectedId) ?? null,
     [releases, selectedId],
   );
+
+  async function runWithWakeLoader<T>(operation: () => Promise<T>) {
+    pendingRequestCount.current += 1;
+
+    if (!wakeTimerRef.current) {
+      wakeTimerRef.current = setTimeout(() => {
+        setIsServerWaking(true);
+      }, 600);
+    }
+
+    try {
+      return await operation();
+    } finally {
+      pendingRequestCount.current -= 1;
+      if (pendingRequestCount.current <= 0) {
+        pendingRequestCount.current = 0;
+        if (wakeTimerRef.current) {
+          clearTimeout(wakeTimerRef.current);
+          wakeTimerRef.current = null;
+        }
+        setIsServerWaking(false);
+      }
+    }
+  }
 
   useEffect(() => {
     async function load() {
@@ -35,7 +62,9 @@ export function useReleases() {
       setError("");
 
       try {
-        const [releaseData, stepData] = await Promise.all([fetchReleases(), fetchSteps()]);
+        const [releaseData, stepData] = await runWithWakeLoader(() =>
+          Promise.all([fetchReleases(), fetchSteps()]),
+        );
         setReleases(sortByDueDate(releaseData.releases));
         setSteps(stepData.steps);
 
@@ -50,6 +79,12 @@ export function useReleases() {
     }
 
     void load();
+
+    return () => {
+      if (wakeTimerRef.current) {
+        clearTimeout(wakeTimerRef.current);
+      }
+    };
   }, []);
 
   async function handleCreateRelease(payload: {
@@ -61,10 +96,12 @@ export function useReleases() {
     setIsCreating(true);
 
     try {
-      const data = await createRelease({
-        ...payload,
-        additionalInfo: payload.additionalInfo.trim() || null,
-      });
+      const data = await runWithWakeLoader(() =>
+        createRelease({
+          ...payload,
+          additionalInfo: payload.additionalInfo.trim() || null,
+        }),
+      );
 
       setReleases((current) => sortByDueDate([...current, data.release]));
       setSelectedId(data.release.id);
@@ -89,7 +126,9 @@ export function useReleases() {
       : selectedRelease.completedSteps.filter((index) => index !== stepIndex);
 
     try {
-      const data = await updateReleaseSteps(selectedRelease.id, nextCompleted);
+      const data = await runWithWakeLoader(() =>
+        updateReleaseSteps(selectedRelease.id, nextCompleted),
+      );
       setReleases((current) =>
         current.map((release) =>
           release.id === selectedRelease.id ? data.release : release,
@@ -109,7 +148,9 @@ export function useReleases() {
     setIsSavingInfo(true);
 
     try {
-      const data = await updateReleaseInfo(selectedRelease.id, additionalInfo);
+      const data = await runWithWakeLoader(() =>
+        updateReleaseInfo(selectedRelease.id, additionalInfo),
+      );
       setReleases((current) =>
         current.map((release) =>
           release.id === selectedRelease.id ? data.release : release,
@@ -128,7 +169,7 @@ export function useReleases() {
     setError("");
 
     try {
-      await deleteRelease(releaseId);
+      await runWithWakeLoader(() => deleteRelease(releaseId));
       setReleases((current) => {
         const next = current.filter((release) => release.id !== releaseId);
         if (selectedId === releaseId) {
@@ -149,6 +190,7 @@ export function useReleases() {
     isLoading,
     isCreating,
     isSavingInfo,
+    isServerWaking,
     error,
     setSelectedId,
     createRelease: handleCreateRelease,

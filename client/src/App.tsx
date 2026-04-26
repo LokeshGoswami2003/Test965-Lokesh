@@ -1,6 +1,7 @@
 import "./App.css";
 import { AppHeader } from "./components/AppHeader";
 import { CreateReleaseForm } from "./components/CreateReleaseForm";
+import { LoadingOverlay } from "./components/LoadingOverlay";
 import { ReleaseDetails } from "./components/ReleaseDetails";
 import { ReleaseTable } from "./components/ReleaseTable";
 import { useReleases } from "./hooks/useReleases";
@@ -13,6 +14,7 @@ function App() {
     isLoading,
     isCreating,
     isSavingInfo,
+    isServerWaking,
     error,
     setSelectedId,
     createRelease,
@@ -23,6 +25,7 @@ function App() {
 
   return (
     <main className="app">
+      <LoadingOverlay visible={isServerWaking} />
       <AppHeader />
       <CreateReleaseForm isCreating={isCreating} onCreate={createRelease} />
 
