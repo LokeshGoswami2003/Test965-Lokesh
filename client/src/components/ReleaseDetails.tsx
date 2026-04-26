@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Release } from "../types/release";
-import { formatDate, formatTime } from "../utils/date";
+import { formatDate } from "../utils/date";
 import { StatusBadge } from "./StatusBadge";
 
 type Props = {
@@ -35,9 +35,7 @@ export function ReleaseDetails({
   return (
     <article className="panel">
       <h2>{release.name}</h2>
-      <p className="subtitle">
-        Due: {formatDate(release.dueDate)} at {formatTime(release.dueDate)}
-      </p>
+      <p className="subtitle">Due: {formatDate(release.dueDate)}</p>
       <StatusBadge status={release.status} />
 
       <div className="steps">

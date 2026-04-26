@@ -20,7 +20,7 @@ export function CreateReleaseForm({ isCreating, onCreate }: Props) {
 
     const created = await onCreate({
       name,
-      dueDate: new Date(dueDate).toISOString(),
+      dueDate,
       additionalInfo,
     });
 
@@ -43,7 +43,7 @@ export function CreateReleaseForm({ isCreating, onCreate }: Props) {
         />
         <input
           required
-          type="datetime-local"
+          type="date"
           value={dueDate}
           onChange={(event) => setDueDate(event.target.value)}
         />
