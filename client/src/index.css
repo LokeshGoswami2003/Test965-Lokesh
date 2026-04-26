@@ -1,0 +1,14 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  background: #f6f8fc;
+  color: #21242f;
+}
+
+#root {
+  min-height: 100vh;
+}
